@@ -17,7 +17,16 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.util import dt as dt_util
-from homeassistant.const import UnitOfLength
+from homeassistant.const import (
+    UnitOfLength, 
+    UnitOfEnergy, 
+    UnitOfPressure, 
+    UnitOfPower, 
+    UnitOfEnergyDistance, 
+    UnitOfElectricCurrent,
+    UnitOfTime,
+    UnitOfElectricPotential
+)
 
 from .const import DOMAIN
 from .coordinator import CardataCoordinator
@@ -44,6 +53,30 @@ class CardataSensor(CardataEntity, SensorEntity):
                     # If unit is a length/distance type, enable conversion
                     if unit in {u.value for u in UnitOfLength}:
                         self._attr_device_class = SensorDeviceClass.DISTANCE # Enables km/mi, m/ft, etc., conversion
+
+                    if unit in {u.value for u in UnitOfPressure}:
+                        self._attr_device_class = SensorDeviceClass.PRESSURE 
+
+                    if unit in {u.value for u in UnitOfEnergy}:
+                        self._attr_device_class = SensorDeviceClass.ENERGY 
+
+                    if unit in {u.value for u in UnitOfEnergyDistance}:
+                        self._attr_device_class = SensorDeviceClass.ENERGY_DISTANCE 
+                        
+                    if unit in {u.value for u in UnitOfPower}:
+                        self._attr_device_class = SensorDeviceClass.POWER 
+                        
+                    if unit in {u.value for u in UnitOfElectricCurrent}:
+                        self._attr_device_class = SensorDeviceClass.CURRENT 
+
+                    if unit in {u.value for u in UnitOfTime}:
+                        self._attr_device_class = SensorDeviceClass.DURATION 
+
+                    if unit in {u.value for u in UnitOfElectricPotential}:
+                        self._attr_device_class = SensorDeviceClass.VOLTAGE 
+
+
+
                 timestamp = last_state.attributes.get("timestamp")
                 if not timestamp and last_state.last_changed:
                     timestamp = last_state.last_changed.isoformat()
