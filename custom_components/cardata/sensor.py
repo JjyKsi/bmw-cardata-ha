@@ -26,13 +26,32 @@ from homeassistant.const import (
     UnitOfElectricCurrent,
     UnitOfTime,
     UnitOfElectricPotential,
-    UnitOfVolume
+    UnitOfVolume, 
+    UnitOfTemperature
 )
 
 from .const import DOMAIN
 from .coordinator import CardataCoordinator
 from .entity import CardataEntity
 
+UNIT_NAME_TO_DEVICE_CLASS_MAP = {}
+
+"""Initialize the mapping of unit names to device classes."""
+
+def add_device_class_based_on_unit(sensorDeviceClass, typeOfUnit) -> None:
+    for unit in typeOfUnit:
+        UNIT_NAME_TO_DEVICE_CLASS_MAP[unit.value] = sensorDeviceClass
+
+add_device_class_based_on_unit(SensorDeviceClass.DISTANCE, UnitOfLength)
+add_device_class_based_on_unit(SensorDeviceClass.PRESSURE, UnitOfPressure)
+add_device_class_based_on_unit(SensorDeviceClass.ENERGY, UnitOfEnergy)
+add_device_class_based_on_unit(SensorDeviceClass.ENERGY_DISTANCE, UnitOfEnergyDistance)
+add_device_class_based_on_unit(SensorDeviceClass.POWER, UnitOfPower)
+add_device_class_based_on_unit(SensorDeviceClass.CURRENT, UnitOfElectricCurrent)
+add_device_class_based_on_unit(SensorDeviceClass.DURATION, UnitOfTime)
+add_device_class_based_on_unit(SensorDeviceClass.VOLTAGE, UnitOfElectricPotential)
+add_device_class_based_on_unit(SensorDeviceClass.VOLUME, UnitOfVolume)
+add_device_class_based_on_unit(SensorDeviceClass.TEMPERATURE, UnitOfTemperature)
 
 class CardataSensor(CardataEntity, SensorEntity):
     def __init__(self, coordinator: CardataCoordinator, vin: str, descriptor: str) -> None:
@@ -51,38 +70,19 @@ class CardataSensor(CardataEntity, SensorEntity):
                 unit = last_state.attributes.get("unit_of_measurement")
 
                 if unit is not None:
-                    # HomeAssistant expects liters with capital L. 
-                    if unit == "l":
-                        unit = "L"
-
+                    # Manual mapping for units that differ between HA and CarData
+                    match unit:
+                        case "l":
+                            unit = UnitOfVolume.LITERS.value
+                        case "celsius":
+                            unit = UnitOfTemperature.CELSIUS.value
+                        case "weeks":
+                            unit = UnitOfTime.WEEKS.value
+                        case "months":
+                            unit = UnitOfTime.MONTHS.value
+                    
+                    self._attr_device_class = UNIT_NAME_TO_DEVICE_CLASS_MAP.get(unit)
                     self._attr_native_unit_of_measurement = unit
-                    # If unit is recognized, set _attr_device_class to enable conversion
-                    if unit in {u.value for u in UnitOfLength}:
-                        self._attr_device_class = SensorDeviceClass.DISTANCE # Enables km/mi, m/ft, etc., conversion
-
-                    if unit in {u.value for u in UnitOfPressure}:
-                        self._attr_device_class = SensorDeviceClass.PRESSURE 
-
-                    if unit in {u.value for u in UnitOfEnergy}:
-                        self._attr_device_class = SensorDeviceClass.ENERGY 
-
-                    if unit in {u.value for u in UnitOfEnergyDistance}:
-                        self._attr_device_class = SensorDeviceClass.ENERGY_DISTANCE 
-                        
-                    if unit in {u.value for u in UnitOfPower}:
-                        self._attr_device_class = SensorDeviceClass.POWER 
-                        
-                    if unit in {u.value for u in UnitOfElectricCurrent}:
-                        self._attr_device_class = SensorDeviceClass.CURRENT 
-
-                    if unit in {u.value for u in UnitOfTime}:
-                        self._attr_device_class = SensorDeviceClass.DURATION 
-
-                    if unit in {u.value for u in UnitOfElectricPotential}:
-                        self._attr_device_class = SensorDeviceClass.VOLTAGE 
-
-                    if unit in {u.value for u in UnitOfVolume}:
-                        self._attr_device_class = SensorDeviceClass.VOLUME
 
                 timestamp = last_state.attributes.get("timestamp")
                 if not timestamp and last_state.last_changed:
