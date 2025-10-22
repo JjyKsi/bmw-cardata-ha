@@ -25,7 +25,8 @@ from homeassistant.const import (
     UnitOfEnergyDistance, 
     UnitOfElectricCurrent,
     UnitOfTime,
-    UnitOfElectricPotential
+    UnitOfElectricPotential,
+    UnitOfVolume
 )
 
 from .const import DOMAIN
@@ -48,9 +49,14 @@ class CardataSensor(CardataEntity, SensorEntity):
             if last_state and last_state.state not in ("unknown", "unavailable"):
                 self._attr_native_value = last_state.state
                 unit = last_state.attributes.get("unit_of_measurement")
+
                 if unit is not None:
+                    # HomeAssistant expects liters with capital L. 
+                    if unit == "l":
+                        unit = "L"
+
                     self._attr_native_unit_of_measurement = unit
-                    # If unit is a length/distance type, enable conversion
+                    # If unit is recognized, set _attr_device_class to enable conversion
                     if unit in {u.value for u in UnitOfLength}:
                         self._attr_device_class = SensorDeviceClass.DISTANCE # Enables km/mi, m/ft, etc., conversion
 
@@ -74,6 +80,9 @@ class CardataSensor(CardataEntity, SensorEntity):
 
                     if unit in {u.value for u in UnitOfElectricPotential}:
                         self._attr_device_class = SensorDeviceClass.VOLTAGE 
+
+                    if unit in {u.value for u in UnitOfVolume}:
+                        self._attr_device_class = SensorDeviceClass.VOLUME
 
                 timestamp = last_state.attributes.get("timestamp")
                 if not timestamp and last_state.last_changed:
