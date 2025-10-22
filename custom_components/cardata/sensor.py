@@ -75,8 +75,6 @@ class CardataSensor(CardataEntity, SensorEntity):
                     if unit in {u.value for u in UnitOfElectricPotential}:
                         self._attr_device_class = SensorDeviceClass.VOLTAGE 
 
-
-
                 timestamp = last_state.attributes.get("timestamp")
                 if not timestamp and last_state.last_changed:
                     timestamp = last_state.last_changed.isoformat()
