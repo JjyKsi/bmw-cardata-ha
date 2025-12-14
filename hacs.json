@@ -1,6 +1,6 @@
 {
   "name": "BimmerData Streamline",
-  "render_readme": true,
-  "domains": ["cardata"],
-  "country": "","zip_regex": ""
+    "render_readme": true,
+    "homeassistant": "2025.6.0",
+    "hide_default_branch": true
 }
